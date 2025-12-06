@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  backend:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "pip install -r requirements.txt && uvicorn backend.main:app --host 0.0.0.0 --port 8000"
+    environment:
+      - DATABASE_URL=sqlite:///./price_tracker.db
+    ports:
+      - "8000:8000"
+
+  parser:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "pip install -r requirements.txt && python -m parser.main"
+    environment:
+      - DATABASE_URL=sqlite:///./price_tracker.db
+      - PARSE_INTERVAL_MINUTES=60
+    depends_on:
+      - backend
+
+  bot:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "pip install -r requirements.txt && python -m bot.main"
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - BACKEND_URL=http://backend:8000
+    depends_on:
+      - backend
+
+
